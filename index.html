@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1a12">
+<title>Zelda: A Link to the Past &amp; Four Swords</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script>
+  window.coi = { quiet: true, coepCredentialless: () => true, coepDegrade: () => true };
+</script>
+<script src="coi-serviceworker.js"></script>
+</head>
+<body>
+<div id="gate">
+  <form id="gateForm" class="card">
+    <p class="eyebrow">Game Boy Advance</p>
+    <h1>HYRULE</h1>
+    <p class="sub">A Link to the Past &amp; Four Swords · solo or up to four friends</p>
+    <label for="username" class="hidden">Username</label>
+    <input id="username" class="hidden" type="text" autocomplete="username" value="player" tabindex="-1">
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+    <label class="check"><input id="remember" type="checkbox"> Remember on this tab</label>
+    <button id="unlockBtn" type="submit">Unlock</button>
+    <div id="firstUse" class="hidden">
+      <p class="fine">First visit on this device: choose your own <code>.gba</code> dump. The page encrypts it with AES-GCM and stores only the ciphertext in this browser.</p>
+    </div>
+    <div id="romPick" class="hidden">
+      <label for="romFile">Your .gba file</label>
+      <input id="romFile" type="file" accept=".gba,application/octet-stream">
+      <button id="joinWithoutRom" class="secondary hidden" type="button">Join a friend without storing a ROM</button>
+    </div>
+    <p id="gateMsg" role="alert"></p>
+    <p class="fine">The password and the plaintext ROM are never uploaded. Wrong passwords cannot decrypt the stored game.</p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <div id="lobby">
+    <div class="card wide">
+      <p class="eyebrow">Game Boy Advance</p>
+      <h1>HYRULE</h1>
+      <p class="sub">Play A Link to the Past on this tab, or host Four Swords over a virtual link cable.</p>
+      <p id="vaultStatus" class="fine"></p>
+      <div class="toolbar wrap">
+        <button id="swapRomBtn" type="button" class="secondary">Swap ROM</button>
+        <input id="swapRomFile" class="hidden" type="file" accept=".gba,application/octet-stream">
+        <button id="clearRomBtn" type="button" class="secondary">Clear stored ROM</button>
+      </div>
+      <div class="howto">
+        <h2>How to play together</h2>
+        <ol>
+          <li><b>Host.</b> Pick 2–4 players and press Host a game. You get a 6-character code and a join link. This tab runs every linked GBA.</li>
+          <li><b>Join.</b> A friend unlocks the same site, presses Join, and types the code. They see their own GBA screen, not yours.</li>
+          <li><b>Four Swords.</b> On the title screen choose Four Swords, then use the in-game link. Each player is a separate Game Boy Advance.</li>
+        </ol>
+      </div>
+      <div class="cols">
+        <section>
+          <h2>Play on this tab</h2>
+          <button id="soloBtn" type="button">Play solo</button>
+          <label for="playerCount">Online seats</label>
+          <select id="playerCount">
+            <option value="2">2 players</option>
+            <option value="3">3 players</option>
+            <option value="4" selected>4 players</option>
+          </select>
+          <button id="hostBtn" type="button">Host a game</button>
+          <p class="fine">The host computer emulates every GBA and streams each friend's screen. A laptop is a better host than a phone.</p>
+        </section>
+        <section>
+          <h2>Join a friend</h2>
+          <label for="codeInput">Friend code</label>
+          <input id="codeInput" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+          <label for="nameInput">Your name</label>
+          <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="Optional">
+          <button id="joinBtn" type="button">Join</button>
+        </section>
+      </div>
+      <div class="savebar">
+        <h2>Save to this computer</h2>
+        <div class="toolbar wrap">
+          <button id="lobbySaveSav" type="button">Save to Hard Drive (.sav)</button>
+          <button id="lobbyLoadSav" type="button" class="secondary">Load from Hard Drive (.sav)</button>
+          <button id="lobbySaveState" type="button">Save to Hard Drive (.state)</button>
+          <button id="lobbyLoadState" type="button" class="secondary">Load from Hard Drive (.state)</button>
+        </div>
+        <p class="fine">Battery saves also stay in this browser so a refresh does not wipe progress. Save states are instant mid-dungeon backups.</p>
+      </div>
+      <p id="lobbyMsg" role="status"></p>
+    </div>
+  </div>
+
+  <div id="play" class="hidden">
+    <header>
+      <span class="brand">HYRULE</span>
+      <span id="roomBox" class="hidden"><b id="roomCode"></b> <button id="copyBtn" type="button">Copy link</button></span>
+      <span id="who" class="hidden"></span>
+      <button id="hostLateBtn" type="button" class="hidden">Host</button>
+      <span id="saveTools" class="toolbar">
+        <button id="saveSavBtn" type="button">Save .sav</button>
+        <button id="loadSavBtn" type="button" class="secondary" onclick="document.getElementById('loadSavFile').click()">Load .sav</button>
+        <button id="saveStateBtn" type="button">Save .state</button>
+        <button id="loadStateBtn" type="button" class="secondary" onclick="document.getElementById('loadStateFile').click()">Load .state</button>
+      </span>
+      <input id="loadSavFile" class="hidden" type="file" accept=".sav,.srm,application/octet-stream">
+      <input id="loadStateFile" class="hidden" type="file" accept=".state,.ss,application/octet-stream">
+      <button id="pauseBtn" type="button" class="secondary">Pause</button>
+      <button id="resetBtn" type="button" class="secondary">Reset</button>
+      <button id="muteBtn" type="button" class="secondary">Mute</button>
+      <label class="vol">Vol <input id="volume" type="range" min="0" max="100" value="85"></label>
+      <button id="fsBtn" type="button">Fullscreen</button>
+      <button id="helpBtn" type="button" class="secondary">Controls</button>
+      <button id="backBtn" type="button" class="secondary">Leave</button>
+    </header>
+    <p id="statusLine" role="status"></p>
+    <div id="screens" data-count="1">
+      <div id="slot0" class="slot"><span>P1</span><canvas id="screen0" width="240" height="160"></canvas></div>
+      <div id="slot1" class="slot hidden"><span>P2</span><canvas id="screen1" width="240" height="160"></canvas></div>
+      <div id="slot2" class="slot hidden"><span>P3</span><canvas id="screen2" width="240" height="160"></canvas></div>
+      <div id="slot3" class="slot hidden"><span>P4</span><canvas id="screen3" width="240" height="160"></canvas></div>
+      <div id="guestView" class="hidden">
+        <video id="remote" autoplay playsinline></video>
+        <button id="tapSound" class="hidden" type="button">Tap for sound</button>
+      </div>
+    </div>
+    <div id="pad">
+      <div class="shoulders">
+        <button type="button" data-bit="9">L</button>
+        <button type="button" data-bit="8">R</button>
+      </div>
+      <div class="dpad">
+        <button type="button" data-bit="6" aria-label="Up">▲</button>
+        <button type="button" data-bit="5" aria-label="Left">◀</button>
+        <button type="button" data-bit="4" aria-label="Right">▶</button>
+        <button type="button" data-bit="7" aria-label="Down">▼</button>
+      </div>
+      <div class="face">
+        <button type="button" data-bit="1">B</button>
+        <button type="button" data-bit="0">A</button>
+      </div>
+      <div class="meta">
+        <button type="button" data-bit="2">Select</button>
+        <button type="button" data-bit="3">Start</button>
+      </div>
+      <p class="fine">Move: arrows or WASD. A: Z or J. B: X or K. L: Q or U. R: E or I. Start: Enter. Select: Shift. A gamepad works too.</p>
+    </div>
+  </div>
+</div>
+
+<dialog id="help">
+  <h2>Controls</h2>
+  <p><b>Keyboard.</b> Arrows or WASD move. Z or J is A. X or K is B. Q or U is L. E or I is R. Enter is Start. Shift or Backspace is Select.</p>
+  <p><b>Gamepad.</b> Standard mapping: A/B face buttons, L/R shoulders, Start, Select, D-pad or left stick.</p>
+  <p><b>Phone.</b> Use the on-screen pad. L and R sit above the D-pad.</p>
+  <p><b>Saves.</b> Save .sav writes the cartridge battery file. Save .state writes an instant snapshot. Load reverses each one. Battery progress also autosaves in this browser.</p>
+  <p><b>Online.</b> The host tab is the link cable. Friends receive their own GBA picture and sound. Keep the host tab open and in front. Four-player sessions need a reasonably fast computer. Some strict networks block WebRTC.</p>
+  <button id="helpClose" type="button">Close</button>
+</dialog>
+<script src="js/vendor/peerjs.min.js"></script>
+<script src="js/vendor/mgba.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

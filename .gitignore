@@ -1,0 +1,24 @@
+# Never commit copyrighted ROMs, archives, encrypted ROM blobs, or secrets.
+*.gba
+*.gb
+*.gbc
+*.zip
+*.7z
+*.sav
+*.state
+*.ss0
+*.enc
+rom/
+uploads/
+.rom-cache/
+*.password
+.env
+.env.*
+
+# Local tooling
+node_modules/
+.DS_Store
+__pycache__/
+*.pyc
+.vscode/
+.idea/
